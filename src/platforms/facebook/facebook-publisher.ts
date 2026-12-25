@@ -1,8 +1,8 @@
 import { openAsBlob } from 'node:fs';
 import { basename } from 'node:path';
 import type { Post, Publisher, PublishReceipt } from '../../core/index.js';
-import type { FormFields, GraphClient } from './graph-client.js';
-import { FacebookApiError, GraphHost } from './graph-client.js';
+import type { FormFields, GraphClient } from '../meta/graph-client.js';
+import { GraphHost } from '../meta/graph-client.js';
 
 export type OpenFile = (path: string) => Promise<Blob>;
 
@@ -93,8 +93,8 @@ export class FacebookPublisher implements Publisher {
       reelsPath,
       { upload_phase: 'start' },
     );
-    expectSuccess(await this.graph.uploadBinary<SuccessResponse>(uploadUrl, await this.openFile(path)), 'upload');
-    expectSuccess(
+    this.expectSuccess(await this.graph.uploadBinary<SuccessResponse>(uploadUrl, await this.openFile(path)), 'upload');
+    this.expectSuccess(
       await this.graph.post<SuccessResponse>(GraphHost.api, reelsPath, {
         upload_phase: 'finish',
         video_id: videoId,
@@ -104,6 +104,12 @@ export class FacebookPublisher implements Publisher {
       'publish',
     );
     return { remoteId: videoId, url: `${FACEBOOK_URL}/reel/${videoId}` };
+  }
+
+  private expectSuccess(response: SuccessResponse, step: string): void {
+    if (response.success !== true) {
+      throw this.graph.error(`reel ${step} did not succeed.`);
+    }
   }
 
   private async fileField(path: string): Promise<{ file: Blob; name: string }> {
@@ -117,10 +123,4 @@ function postReceipt(postId: string): PublishReceipt {
 
 function optional(key: string, value: string | undefined): Record<string, string> {
   return value ? { [key]: value } : {};
-}
-
-function expectSuccess(response: SuccessResponse, step: string): void {
-  if (response.success !== true) {
-    throw new FacebookApiError(`Facebook: reel ${step} did not succeed.`);
-  }
 }

@@ -13,6 +13,7 @@ LinkedIn, TikTok, YouTube), to all of them at once or to chosen ones. Runs local
 - `src/core/`: post model and the `Platform` / `Publisher` contracts. Imports nothing else in src.
 - `src/features/<feature>/`: one folder per feature (use case, its CLI command, its tests). No feature imports a platform.
 - `src/platforms/<name>/`: one self-contained folder per network; registered in `src/platforms/index.ts`.
+  Code shared by one vendor's platforms goes in a vendor folder (`src/platforms/meta/`).
 - `src/cli/main.ts`: the only place that wires things together. Future REST/MCP/UI get their own entry, reusing features.
 - `src/index.ts`: library exports for reuse in other projects.
 

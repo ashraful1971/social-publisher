@@ -2,7 +2,7 @@ import type { Channel, Platform } from '../../core/index.js';
 import { readFacebookCredentials } from './credentials.js';
 import type { OpenFile } from './facebook-publisher.js';
 import { FacebookPublisher } from './facebook-publisher.js';
-import { GraphClient } from './graph-client.js';
+import { GraphClient } from '../meta/graph-client.js';
 
 export interface FacebookPlatformOptions {
   readonly fetch?: typeof fetch;
@@ -16,7 +16,7 @@ export function createFacebookPlatform(options: FacebookPlatformOptions = {}): P
     capabilities: { kinds: ['text', 'photo', 'video', 'reel'] },
     createPublisher(channel: Channel) {
       const { pageId, accessToken } = readFacebookCredentials(channel);
-      const graph = new GraphClient(options.fetch ?? globalThis.fetch, accessToken);
+      const graph = new GraphClient(options.fetch ?? globalThis.fetch, accessToken, 'Facebook');
       return new FacebookPublisher(graph, pageId, options.openFile);
     },
   };

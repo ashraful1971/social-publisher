@@ -6,7 +6,8 @@ once or to chosen ones.
 | Platform | Status | Post kinds |
 |---|---|---|
 | Facebook page | ready | text, photo (one or more), video, reel |
-| Instagram creator, LinkedIn, TikTok, YouTube | planned (`backlog.md`) | |
+| Instagram creator/business | ready | photo (one or a carousel, public URLs only), video/reel (local file) |
+| LinkedIn, TikTok, YouTube | planned (`backlog.md`) | |
 
 ## Use
 
@@ -39,6 +40,17 @@ The Page access token needs `pages_manage_posts`, `pages_read_engagement` and `p
 (plus `publish_video` for videos). Get one from Graph API Explorer: pick your app, add those
 permissions, choose your Page under "User or Page", then exchange it for a long-lived token.
 Reels must be 3 to 90 seconds, 9:16; Facebook allows 30 API reels per Page per 24 hours.
+
+### Instagram (creator or business account linked to a Facebook Page)
+
+    { "id": "ig", "platform": "instagram", "name": "My Instagram",
+      "credentials": { "igUserId": "<instagram account id>", "accessToken": "<page access token>" } }
+
+Use the access token of the Facebook Page linked to the Instagram account, with `instagram_basic`,
+`instagram_content_publish` and `pages_read_engagement`. Find `igUserId` with
+`GET /<page-id>?fields=instagram_business_account` in Graph API Explorer.
+Images must be public `https://` JPEG URLs (Instagram downloads them itself); local images fail.
+Videos are uploaded from local files and published as reels. Text-only posts are skipped.
 
 ## Structure
 

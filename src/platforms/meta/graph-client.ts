@@ -7,20 +7,31 @@ export const GraphHost = {
 
 export type FormFields = Record<string, string | { file: Blob; name: string }>;
 
-export class FacebookApiError extends Error {
-  override readonly name = 'FacebookApiError';
+export class MetaApiError extends Error {
+  override readonly name = 'MetaApiError';
 }
 
 interface GraphErrorBody {
   error?: { message?: string; code?: number };
 }
 
-/** Minimal Graph API client. The access token goes in the body or a header, never the URL. */
+/**
+ * Minimal client for Meta's Graph API, shared by the Facebook and Instagram platforms.
+ * The access token goes in the body or a header, never the URL.
+ */
 export class GraphClient {
   constructor(
     private readonly fetchFn: typeof fetch,
     private readonly accessToken: string,
+    /** Prefix for error messages, e.g. "Facebook". */
+    readonly label: string,
   ) {}
+
+  async get<T>(host: string, path: string, query: Record<string, string> = {}): Promise<T> {
+    const search = new URLSearchParams(query).toString();
+    const url = `${host}/${GRAPH_API_VERSION}/${path}${search ? `?${search}` : ''}`;
+    return this.send<T>(url, { method: 'GET', headers: { Authorization: `OAuth ${this.accessToken}` } });
+  }
 
   async post<T>(host: string, path: string, fields: FormFields): Promise<T> {
     const form = new FormData();
@@ -31,7 +42,7 @@ export class GraphClient {
     return this.send<T>(`${host}/${GRAPH_API_VERSION}/${path}`, { method: 'POST', body: form });
   }
 
-  /** Sends a file as the raw request body, as Facebook's resumable upload host expects. */
+  /** Sends a file as the raw request body, as Meta's resumable upload host expects. */
   async uploadBinary<T>(url: string, file: Blob): Promise<T> {
     return this.send<T>(url, {
       method: 'POST',
@@ -40,22 +51,23 @@ export class GraphClient {
     });
   }
 
+  /** An error for this platform, with the token removed. */
+  error(message: string): MetaApiError {
+    return new MetaApiError(`${this.label}: ${message.replaceAll(this.accessToken, '***')}`);
+  }
+
   private async send<T>(url: string, init: RequestInit): Promise<T> {
     const response = await this.fetchFn(url, init);
     const body = (await response.json().catch(() => ({}))) as T & GraphErrorBody;
     if (!response.ok || body.error) {
-      throw new FacebookApiError(this.redact(describeError(body, response.status)));
+      throw this.error(describeError(body, response.status));
     }
     return body;
-  }
-
-  private redact(message: string): string {
-    return message.replaceAll(this.accessToken, '***');
   }
 }
 
 function describeError(body: GraphErrorBody, status: number): string {
   const message = body.error?.message ?? `HTTP ${status}`;
   const code = body.error?.code;
-  return code === undefined ? `Facebook: ${message}` : `Facebook: ${message} (code ${code})`;
+  return code === undefined ? message : `${message} (code ${code})`;
 }
