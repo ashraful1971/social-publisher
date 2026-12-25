@@ -29,5 +29,6 @@ LinkedIn, TikTok, YouTube), to all of them at once or to chosen ones. Runs local
 
 ## Read only when needed
 - Adding a platform: docs/adding-a-platform.md
+- Getting credentials per platform: docs/getting-credentials.md
 - Specs: openspec/specs/
 - Backlog: backlog.md
