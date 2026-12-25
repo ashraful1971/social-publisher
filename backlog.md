@@ -4,7 +4,6 @@
 
 ## Next
 Order not decided yet.
-- Facebook page: text, photo, video, reel. Done when `social post` publishes each kind to a page.
 - Instagram creator: photo, video, reel. Done when `social post` publishes each kind.
 - LinkedIn: text, photo, video. Done when `social post` publishes each kind.
 - TikTok: video (and photo). Done when `social post` publishes a video.
@@ -16,4 +15,5 @@ Order not decided yet.
 - REST API, MCP server or UI on top of the same core
 
 ## Done
+- Facebook page: text, photo, video, reel (unit-tested; first real post to a Page still to check)
 - Project setup: core, `post` and `channels list` commands, tests, OpenSpec

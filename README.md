@@ -3,8 +3,10 @@
 Post text, photos, videos and reels to your social media channels from one CLI, to all of them at
 once or to chosen ones.
 
-Platforms planned: Facebook page, Instagram creator, LinkedIn, TikTok, YouTube.
-None is implemented yet; see `backlog.md`.
+| Platform | Status | Post kinds |
+|---|---|---|
+| Facebook page | ready | text, photo (one or more), video, reel |
+| Instagram creator, LinkedIn, TikTok, YouTube | planned (`backlog.md`) | |
 
 ## Use
 
@@ -27,6 +29,16 @@ Connected channels live in `~/.social-publisher/channels.json` (change the folde
         { "id": "fb", "platform": "facebook", "name": "My Page", "credentials": { "...": "..." } }
       ]
     }
+
+### Facebook page
+
+    { "id": "fb", "platform": "facebook", "name": "My Page",
+      "credentials": { "pageId": "<page id>", "accessToken": "<page access token>" } }
+
+The Page access token needs `pages_manage_posts`, `pages_read_engagement` and `pages_show_list`
+(plus `publish_video` for videos). Get one from Graph API Explorer: pick your app, add those
+permissions, choose your Page under "User or Page", then exchange it for a long-lived token.
+Reels must be 3 to 90 seconds, 9:16; Facebook allows 30 API reels per Page per 24 hours.
 
 ## Structure
 
