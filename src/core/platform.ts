@@ -1,0 +1,27 @@
+import type { Channel } from './channel.js';
+import type { Post, PostKind } from './post.js';
+
+export interface PlatformCapabilities {
+  readonly kinds: readonly PostKind[];
+}
+
+export interface PublishReceipt {
+  readonly remoteId: string;
+  readonly url?: string;
+}
+
+/** Publishes posts to one channel. */
+export interface Publisher {
+  publish(post: Post): Promise<PublishReceipt>;
+}
+
+/** A social network. Each one lives in its own folder under src/platforms. */
+export interface Platform {
+  readonly id: string;
+  readonly capabilities: PlatformCapabilities;
+  createPublisher(channel: Channel): Publisher;
+}
+
+export function supports(platform: Platform, kind: PostKind): boolean {
+  return platform.capabilities.kinds.includes(kind);
+}

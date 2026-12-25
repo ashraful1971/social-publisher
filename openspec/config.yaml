@@ -1,0 +1,39 @@
+schema: spec-driven
+
+context: |
+  Single-user tool to post to the owner's own social media channels; runs locally or on a server.
+  CLI only for now; a REST API, MCP server or UI may be added later as thin layers over the same core.
+  Platforms in scope: Facebook page, Instagram creator, LinkedIn, TikTok, YouTube; more may follow.
+  Scheduling is out of scope until the owner asks for it.
+  Each platform is a self-contained folder implementing the core Platform contract; core never imports a platform.
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
