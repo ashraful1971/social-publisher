@@ -1,7 +1,7 @@
 import type { Channel, Platform } from '../../core/index.js';
 import { GraphClient } from '../meta/graph-client.js';
-import type { PollOptions } from './container-poller.js';
-import { DEFAULT_POLL_OPTIONS } from './container-poller.js';
+import type { PollOptions } from '../shared/polling.js';
+import { DEFAULT_POLL_OPTIONS } from '../shared/polling.js';
 import { readInstagramCredentials } from './credentials.js';
 import type { OpenFile } from './instagram-publisher.js';
 import { InstagramPublisher } from './instagram-publisher.js';

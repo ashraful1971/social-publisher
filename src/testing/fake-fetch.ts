@@ -1,13 +1,21 @@
 export interface RecordedRequest {
   url: string;
+  method: string;
   headers: Record<string, string>;
   fields: Record<string, string>;
   files: Record<string, string>;
+  json?: unknown;
   body?: Blob;
 }
 
-/** A fetch that answers with queued JSON responses and records each request. */
-export function fakeFetch(responses: { status?: number; json: unknown }[]) {
+export interface FakeResponse {
+  status?: number;
+  json?: unknown;
+  headers?: Record<string, string>;
+}
+
+/** A fetch that answers with queued responses and records each request. */
+export function fakeFetch(responses: FakeResponse[]) {
   const requests: RecordedRequest[] = [];
   const queue = [...responses];
 
@@ -16,14 +24,21 @@ export function fakeFetch(responses: { status?: number; json: unknown }[]) {
     requests.push(await record(url, init));
     const next = queue.shift();
     if (!next) throw new Error(`Unexpected request to ${url}`);
-    return new Response(JSON.stringify(next.json), { status: next.status ?? 200 });
+    const body = next.json === undefined ? null : JSON.stringify(next.json);
+    return new Response(body, { status: next.status ?? 200, headers: next.headers ?? {} });
   };
 
   return { fetch: fetchFn, requests };
 }
 
 async function record(url: string, init: RequestInit = {}): Promise<RecordedRequest> {
-  const request: RecordedRequest = { url, headers: { ...(init.headers as Record<string, string>) }, fields: {}, files: {} };
+  const request: RecordedRequest = {
+    url,
+    method: init.method ?? 'GET',
+    headers: { ...(init.headers as Record<string, string>) },
+    fields: {},
+    files: {},
+  };
   if (init.body instanceof FormData) {
     for (const [key, value] of init.body.entries()) {
       if (typeof value === 'string') request.fields[key] = value;
@@ -31,6 +46,8 @@ async function record(url: string, init: RequestInit = {}): Promise<RecordedRequ
     }
   } else if (init.body instanceof Blob) {
     request.body = init.body;
+  } else if (typeof init.body === 'string') {
+    request.json = JSON.parse(init.body);
   }
   return request;
 }

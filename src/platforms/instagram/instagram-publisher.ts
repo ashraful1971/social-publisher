@@ -2,7 +2,7 @@ import { openAsBlob } from 'node:fs';
 import type { Post, Publisher, PublishReceipt } from '../../core/index.js';
 import type { FormFields, GraphClient } from '../meta/graph-client.js';
 import { GraphHost } from '../meta/graph-client.js';
-import type { PollOptions } from './container-poller.js';
+import type { PollOptions } from '../shared/polling.js';
 import { waitUntilReady } from './container-poller.js';
 
 export type OpenFile = (path: string) => Promise<Blob>;

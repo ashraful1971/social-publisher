@@ -7,7 +7,8 @@ once or to chosen ones.
 |---|---|---|
 | Facebook page | ready | text, photo (one or more), video, reel |
 | Instagram creator/business | ready | photo (one or a carousel, public URLs only), video/reel (local file) |
-| LinkedIn, TikTok, YouTube | planned (`backlog.md`) | |
+| LinkedIn profile or company page | ready | text, photo (1–20), video (reels post as video) |
+| TikTok, YouTube | planned (`backlog.md`) | |
 
 ## Use
 
@@ -51,6 +52,16 @@ Use the access token of the Facebook Page linked to the Instagram account, with 
 `GET /<page-id>?fields=instagram_business_account` in Graph API Explorer.
 Images must be public `https://` JPEG URLs (Instagram downloads them itself); local images fail.
 Videos are uploaded from local files and published as reels. Text-only posts are skipped.
+
+### LinkedIn (personal profile or company page)
+
+    { "id": "li", "platform": "linkedin", "name": "My LinkedIn",
+      "credentials": { "author": "urn:li:person:<id>", "accessToken": "<token>" } }
+
+For a company page use `"author": "urn:li:organization:<id>"`. A profile token needs `w_member_social`
+(product "Share on LinkedIn"; add `openid profile` to look up your id with `GET /v2/userinfo`, whose
+`sub` is the `<id>`). A company page token needs `w_organization_social` (Community Management API).
+Tokens last 60 days.
 
 ## Structure
 
