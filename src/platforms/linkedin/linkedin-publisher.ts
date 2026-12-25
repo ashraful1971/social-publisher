@@ -1,7 +1,10 @@
 import type { Post, Publisher, PublishReceipt } from '../../core/index.js';
 import type { LinkedInClient } from './linkedin-client.js';
+import { LinkedInApiError } from './linkedin-client.js';
 import { toLittleText } from './little-text.js';
 import type { LinkedInMediaUploader } from './media-uploader.js';
+
+const HTTP_FORBIDDEN = 403;
 
 type PostContent = { media: { id: string } } | { multiImage: { images: { id: string }[] } };
 
@@ -28,6 +31,19 @@ export class LinkedInPublisher implements Publisher {
       throw this.client.error('the post was created but LinkedIn returned no post id.');
     }
     return { remoteId: postUrn, url: `https://www.linkedin.com/feed/update/${postUrn}/` };
+  }
+
+  /** A token without the `profile` scope cannot read the member, but a 403 still proves it is valid. */
+  async verify(): Promise<string> {
+    try {
+      const { data } = await this.client.userInfo<{ name?: string }>();
+      return `${data.name ?? 'token valid'}, posting as ${this.author}`;
+    } catch (error) {
+      if (error instanceof LinkedInApiError && error.status === HTTP_FORBIDDEN) {
+        return `token valid (profile not readable), posting as ${this.author}`;
+      }
+      throw error;
+    }
   }
 
   private async content(post: Post): Promise<PostContent | undefined> {

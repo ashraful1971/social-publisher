@@ -38,6 +38,11 @@ export class InstagramPublisher implements Publisher {
     return this.receipt(id);
   }
 
+  async verify(): Promise<string> {
+    const { username } = await this.graph.get<{ username?: string }>(GraphHost.api, this.igUserId, { fields: 'username' });
+    return username ? `@${username}` : `account ${this.igUserId}`;
+  }
+
   private createContainer(post: Post): Promise<string> {
     switch (post.kind) {
       case 'photo':

@@ -1,3 +1,4 @@
+import { redactSecrets } from '../shared/redact.js';
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 export const YOUTUBE_UPLOAD_URL = 'https://www.googleapis.com/upload/youtube/v3/videos';
 
@@ -78,8 +79,7 @@ export class YouTubeClient {
   }
 
   error(message: string): YouTubeApiError {
-    const secrets = [...this.secrets, this.accessToken].filter(Boolean);
-    return new YouTubeApiError(`YouTube: ${secrets.reduce((text, secret) => text.replaceAll(secret, '***'), message)}`);
+    return new YouTubeApiError(`YouTube: ${redactSecrets(message, [...this.secrets, this.accessToken])}`);
   }
 }
 

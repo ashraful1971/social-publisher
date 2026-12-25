@@ -161,3 +161,13 @@ describe('Facebook platform with the publishing feature', () => {
     expect(fake.requests[0]?.files.source).toBe('photo.jpg:jpeg bytes');
   });
 });
+
+describe('Facebook verify', () => {
+  it('reads the page name without posting', async () => {
+    const fake = fakeFetch([{ json: { name: 'My Page', id: '42' } }]);
+    const publisher = createFacebookPlatform({ fetch: fake.fetch }).createPublisher(channel, recordingContext());
+
+    expect(await publisher.verify?.()).toBe('Page "My Page"');
+    expect(fake.requests[0]).toMatchObject({ url: 'https://graph.facebook.com/v27.0/42?fields=name', method: 'GET', headers: { Authorization: `OAuth ${TOKEN}` } });
+  });
+});

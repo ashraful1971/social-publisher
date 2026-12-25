@@ -1,4 +1,4 @@
-import type { Channel, Credentials } from '../../core/index.js';
+import type { Channel, Credentials, PublisherContext } from '../../core/index.js';
 
 export interface ChannelStore {
   list(): Promise<Channel[]>;
@@ -39,4 +39,9 @@ export function withCredentials(channels: readonly Channel[], channelId: string,
   return channels.map((channel) =>
     channel.id === channelId ? { ...channel, credentials: { ...channel.credentials, ...credentials } } : channel,
   );
+}
+
+/** The context a publisher gets: renewed credentials are saved to the store. */
+export function publisherContext(channel: Channel, store: ChannelStore): PublisherContext {
+  return { saveCredentials: (credentials) => store.saveCredentials(channel.id, credentials) };
 }

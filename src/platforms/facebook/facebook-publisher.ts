@@ -45,6 +45,11 @@ export class FacebookPublisher implements Publisher {
     }
   }
 
+  async verify(): Promise<string> {
+    const { name } = await this.graph.get<{ name?: string }>(GraphHost.api, this.pageId, { fields: 'name' });
+    return `Page "${name ?? this.pageId}"`;
+  }
+
   private async publishText(message: string): Promise<PublishReceipt> {
     const { id } = await this.graph.post<IdResponse>(GraphHost.api, `${this.pageId}/feed`, { message });
     return postReceipt(id);

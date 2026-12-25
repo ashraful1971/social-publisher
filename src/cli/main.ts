@@ -15,7 +15,7 @@ const program = new Command()
   .description('Post to your social media channels from one place')
   .showHelpAfterError();
 
-registerChannelsCommand(program, channels);
+registerChannelsCommand(program, { channels, platforms });
 registerPostCommand(program, { channels, platforms });
 
 program.parseAsync().catch((error: unknown) => {

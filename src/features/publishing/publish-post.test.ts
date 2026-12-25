@@ -1,9 +1,14 @@
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PlatformRegistry } from '../../core/index.js';
 import type { Channel, Post, PublisherContext } from '../../core/index.js';
 import { channel, FakePlatform } from '../../testing/fake-platform.js';
 import { InMemoryChannelStore } from '../channels/index.js';
-import { publishPost, UnknownChannelError } from './publish-post.js';
+import { localMediaFiles } from './media-files.js';
+import { UnknownChannelError } from '../channels/index.js';
+import { publishPost } from './publish-post.js';
 
 const textPost: Post = { kind: 'text', text: 'Hello', mediaPaths: [] };
 
@@ -82,5 +87,28 @@ describe('publishPost', () => {
     await publishPost(textPost, [], { channels: store, platforms: new PlatformRegistry([tiktok]) });
 
     expect((await store.list())[0]?.credentials).toEqual({ refreshToken: 'rotated' });
+  });
+
+  it('publishes nothing when a media file is missing', async () => {
+    const facebook = new FakePlatform('facebook');
+    const deps = { ...setup([facebook]), mediaFiles: { missing: (paths: readonly string[]) => Promise.resolve([...paths]) } };
+
+    await expect(publishPost({ kind: 'video', mediaPaths: ['./gone.mp4'] }, [], deps)).rejects.toThrow(
+      'Media file not found: ./gone.mp4. Nothing was published.',
+    );
+    expect(facebook.published).toHaveLength(0);
+  });
+});
+
+describe('localMediaFiles', () => {
+  it('reports missing files and directories, and skips https URLs', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'media-'));
+    const file = join(dir, 'a.jpg');
+    await writeFile(file, 'x');
+
+    expect(await localMediaFiles.missing([file, join(dir, 'missing.jpg'), dir, 'https://cdn.test/b.jpg'])).toEqual([
+      join(dir, 'missing.jpg'),
+      dir,
+    ]);
   });
 });

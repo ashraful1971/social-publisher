@@ -1,3 +1,4 @@
+import { redactSecrets } from '../shared/redact.js';
 export const GRAPH_API_VERSION = 'v27.0';
 
 export const GraphHost = {
@@ -53,7 +54,7 @@ export class GraphClient {
 
   /** An error for this platform, with the token removed. */
   error(message: string): MetaApiError {
-    return new MetaApiError(`${this.label}: ${message.replaceAll(this.accessToken, '***')}`);
+    return new MetaApiError(`${this.label}: ${redactSecrets(message, [this.accessToken])}`);
   }
 
   private async send<T>(url: string, init: RequestInit): Promise<T> {

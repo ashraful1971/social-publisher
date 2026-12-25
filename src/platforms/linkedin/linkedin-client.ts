@@ -1,5 +1,7 @@
+import { redactSecrets } from '../shared/redact.js';
 export const LINKEDIN_API = 'https://api.linkedin.com/rest';
 export const LINKEDIN_VERSION = '202611';
+export const LINKEDIN_USERINFO = 'https://api.linkedin.com/v2/userinfo';
 
 export class LinkedInApiError extends Error {
   override readonly name = 'LinkedInApiError';
@@ -32,6 +34,11 @@ export class LinkedInClient {
     return this.send<T>(`${LINKEDIN_API}/${path}`, { method: 'GET', headers: this.apiHeaders() });
   }
 
+  /** The signed-in member, from the OpenID userinfo endpoint (outside the versioned API). */
+  userInfo<T>(): Promise<JsonResponse<T>> {
+    return this.send<T>(LINKEDIN_USERINFO, { method: 'GET', headers: { Authorization: `Bearer ${this.accessToken}` } });
+  }
+
   post<T>(path: string, body: unknown): Promise<JsonResponse<T>> {
     return this.send<T>(`${LINKEDIN_API}/${path}`, {
       method: 'POST',
@@ -52,7 +59,7 @@ export class LinkedInClient {
 
   /** An error for this platform, with the token removed. */
   error(message: string, status?: number): LinkedInApiError {
-    return new LinkedInApiError(`LinkedIn: ${message.replaceAll(this.accessToken, '***')}`, status);
+    return new LinkedInApiError(`LinkedIn: ${redactSecrets(message, [this.accessToken])}`, status);
   }
 
   private apiHeaders(): Record<string, string> {

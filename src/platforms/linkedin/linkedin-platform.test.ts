@@ -180,3 +180,27 @@ describe('LinkedIn platform', () => {
     expect(outcomes).toEqual([{ channel, status: 'published', url: 'https://www.linkedin.com/feed/update/urn:li:share:7/' }]);
   });
 });
+
+describe('LinkedIn verify', () => {
+  function verify(response: FakeResponse) {
+    const fake = fakeFetch([response]);
+    return { result: createLinkedInPlatform({ fetch: fake.fetch }).createPublisher(channel, recordingContext()).verify?.(), requests: fake.requests };
+  }
+
+  it('shows the member name', async () => {
+    const { result, requests } = verify({ json: { sub: 'abc', name: 'Ash Kit' } });
+
+    expect(await result).toBe('Ash Kit, posting as urn:li:person:abc');
+    expect(requests[0]).toMatchObject({ url: 'https://api.linkedin.com/v2/userinfo', headers: { Authorization: `Bearer ${TOKEN}` } });
+  });
+
+  it('accepts a valid token without the profile scope', async () => {
+    expect(await verify({ status: 403, json: { message: 'Not enough permissions' } }).result).toBe(
+      'token valid (profile not readable), posting as urn:li:person:abc',
+    );
+  });
+
+  it('fails for an invalid token', async () => {
+    await expect(verify({ status: 401, json: { message: 'Invalid access token' } }).result).rejects.toThrow('LinkedIn: Invalid access token (HTTP 401)');
+  });
+});

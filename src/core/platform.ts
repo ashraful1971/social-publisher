@@ -13,6 +13,8 @@ export interface PublishReceipt {
 /** Publishes posts to one channel. */
 export interface Publisher {
   publish(post: Post): Promise<PublishReceipt>;
+  /** Checks the credentials without posting and describes the account, e.g. `Page "My Page"`. */
+  verify?(): Promise<string>;
 }
 
 /** What a publisher may ask of the app while publishing. */

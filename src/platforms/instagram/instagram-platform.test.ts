@@ -158,3 +158,13 @@ describe('Instagram platform', () => {
     expect(outcomes).toEqual([{ channel, status: 'skipped', reason: 'instagram does not support text posts.' }]);
   });
 });
+
+describe('Instagram verify', () => {
+  it('reads the username without posting', async () => {
+    const fake = fakeFetch([{ json: { username: 'me.creates' } }]);
+    const publisher = createInstagramPlatform({ fetch: fake.fetch }).createPublisher(channel, recordingContext());
+
+    expect(await publisher.verify?.()).toBe('@me.creates');
+    expect(fake.requests[0]?.url).toBe('https://graph.facebook.com/v27.0/77?fields=username');
+  });
+});

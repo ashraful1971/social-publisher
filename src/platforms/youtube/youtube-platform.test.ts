@@ -5,6 +5,7 @@ import { InMemoryChannelStore } from '../../features/channels/index.js';
 import { publishPost } from '../../features/publishing/index.js';
 import type { FakeResponse } from '../../testing/fake-fetch.js';
 import { fakeFetch } from '../../testing/fake-fetch.js';
+import { allMediaPresent } from '../../testing/media-files.js';
 import { recordingContext } from '../../testing/publisher-context.js';
 import { createYouTubePlatform } from './index.js';
 
@@ -13,7 +14,7 @@ const credentials = { clientId: 'cid', clientSecret: 'gsecret', refreshToken: 'g
 const channel: Channel = { id: 'yt', platform: 'youtube', name: 'My channel', credentials };
 const openFile = (path: string) => Promise.resolve(new Blob([`bytes of ${path}`]));
 
-const token = (extra: object = {}): FakeResponse => ({ json: { access_token: 'gaccess', expires_in: 3599, ...extra } });
+const token = (extra: object = {}): FakeResponse => ({ json: { access_token: 'gaccess-token', expires_in: 3599, ...extra } });
 const session: FakeResponse = { headers: { location: SESSION } };
 const created: FakeResponse = { status: 201, json: { id: 'vid123', snippet: {} } };
 
@@ -50,7 +51,7 @@ describe('YouTube platform', () => {
       url: 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
       method: 'POST',
       headers: {
-        Authorization: 'Bearer gaccess',
+        Authorization: 'Bearer gaccess-token',
         'Content-Type': 'application/json; charset=UTF-8',
         'X-Upload-Content-Length': '18',
         'X-Upload-Content-Type': 'video/mp4',
@@ -119,7 +120,7 @@ describe('YouTube platform', () => {
   it("fails with Google's message and reason, without secrets", async () => {
     const { result } = publish({ kind: 'video', mediaPaths: ['/v.mp4'] }, [
       token(),
-      { status: 403, json: { error: { code: 403, message: 'Quota exceeded for gaccess', errors: [{ reason: 'quotaExceeded' }] } } },
+      { status: 403, json: { error: { code: 403, message: 'Quota exceeded for gaccess-token', errors: [{ reason: 'quotaExceeded' }] } } },
     ]);
 
     await expect(result).rejects.toThrow('YouTube: Quota exceeded for *** (quotaExceeded)');
@@ -140,6 +141,7 @@ describe('YouTube platform', () => {
     const deps = {
       channels: new InMemoryChannelStore([channel]),
       platforms: new PlatformRegistry([createYouTubePlatform({ fetch: fake.fetch, openFile })]),
+      mediaFiles: allMediaPresent,
     };
 
     const [video] = await publishPost({ kind: 'video', mediaPaths: ['/v.mp4'] }, [], deps);
@@ -147,5 +149,22 @@ describe('YouTube platform', () => {
 
     expect(video).toEqual({ channel, status: 'published', url: 'https://www.youtube.com/watch?v=vid123' });
     expect(text).toMatchObject({ status: 'skipped', reason: 'youtube does not support text posts.' });
+  });
+});
+
+describe('YouTube verify', () => {
+  it('checks that Google renews the token', async () => {
+    const fake = fakeFetch([token()]);
+    const publisher = createYouTubePlatform({ fetch: fake.fetch }).createPublisher(channel, recordingContext());
+
+    expect(await publisher.verify?.()).toBe('Google token renewed (upload permission is checked on the first upload)');
+    expect(fake.requests).toHaveLength(1);
+  });
+
+  it('fails when Google refuses the refresh token', async () => {
+    const fake = fakeFetch([{ status: 400, json: { error: 'invalid_grant', error_description: 'Bad Request' } }]);
+    const publisher = createYouTubePlatform({ fetch: fake.fetch }).createPublisher(channel, recordingContext());
+
+    await expect(publisher.verify?.()).rejects.toThrow('YouTube: token refresh failed: Bad Request');
   });
 });

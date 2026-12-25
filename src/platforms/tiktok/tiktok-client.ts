@@ -1,3 +1,4 @@
+import { redactSecrets } from '../shared/redact.js';
 export const TIKTOK_API = 'https://open.tiktokapis.com/v2';
 
 export class TikTokApiError extends Error {
@@ -82,9 +83,7 @@ export class TikTokClient {
   }
 
   error(message: string): TikTokApiError {
-    const secrets = [...this.secrets, this.accessToken].filter(Boolean);
-    const redacted = secrets.reduce((text, secret) => text.replaceAll(secret, '***'), message);
-    return new TikTokApiError(`TikTok: ${redacted}`);
+    return new TikTokApiError(`TikTok: ${redactSecrets(message, [...this.secrets, this.accessToken])}`);
   }
 }
 

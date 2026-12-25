@@ -5,6 +5,7 @@ import { InMemoryChannelStore } from '../../features/channels/index.js';
 import { publishPost } from '../../features/publishing/index.js';
 import type { FakeResponse } from '../../testing/fake-fetch.js';
 import { fakeFetch } from '../../testing/fake-fetch.js';
+import { allMediaPresent } from '../../testing/media-files.js';
 import { recordingContext } from '../../testing/publisher-context.js';
 import { createTikTokPlatform } from './index.js';
 
@@ -174,7 +175,11 @@ describe('TikTok platform', () => {
   it('saves the rotated token to the channel store through publishPost, and skips photos', async () => {
     const fake = fakeFetch([refreshed, creator(), init, uploaded, complete]);
     const store = new InMemoryChannelStore([channel]);
-    const deps = { channels: store, platforms: new PlatformRegistry([createTikTokPlatform({ fetch: fake.fetch, openFile, poll })]) };
+    const deps = {
+      channels: store,
+      platforms: new PlatformRegistry([createTikTokPlatform({ fetch: fake.fetch, openFile, poll })]),
+      mediaFiles: allMediaPresent,
+    };
 
     const [outcome] = await publishPost(video, [], deps);
     const [photoOutcome] = await publishPost({ kind: 'photo', mediaPaths: ['https://x.test/a.jpg'] }, [], deps);
@@ -182,5 +187,16 @@ describe('TikTok platform', () => {
     expect(outcome?.status).toBe('published');
     expect((await store.list())[0]?.credentials).toEqual({ ...credentials, refreshToken: 'refresh-new' });
     expect(photoOutcome).toMatchObject({ status: 'skipped', reason: 'tiktok does not support photo posts.' });
+  });
+});
+
+describe('TikTok verify', () => {
+  it('refreshes the token, saves it and shows the account and privacy options', async () => {
+    const fake = fakeFetch([refreshed, creator(['SELF_ONLY'])]);
+    const context = recordingContext();
+    const publisher = createTikTokPlatform({ fetch: fake.fetch }).createPublisher(channel, context);
+
+    expect(await publisher.verify?.()).toBe('@me (privacy options: SELF_ONLY)');
+    expect(context.saved).toEqual([{ refreshToken: 'refresh-new' }]);
   });
 });

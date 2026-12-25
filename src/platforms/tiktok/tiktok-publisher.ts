@@ -75,6 +75,13 @@ export class TikTokPublisher implements Publisher {
       : { remoteId: postId ?? init.publish_id };
   }
 
+  async verify(): Promise<string> {
+    await this.refreshTokens();
+    const creator = await this.deps.client.post<CreatorInfo>('post/publish/creator_info/query/');
+    const privacy = (creator.privacy_level_options ?? []).join(', ');
+    return `@${creator.creator_username ?? 'unknown'} (privacy options: ${privacy})`;
+  }
+
   /** The old refresh token stops working at once, so the new one is saved before anything else. */
   private async refreshTokens(): Promise<void> {
     const { clientKey, clientSecret, refreshToken } = this.deps.credentials;

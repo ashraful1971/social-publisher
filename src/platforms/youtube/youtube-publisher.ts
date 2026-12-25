@@ -40,6 +40,12 @@ export class YouTubePublisher implements Publisher {
     return { remoteId: videoId, url };
   }
 
+  /** The upload scope cannot read the channel, so the check is that Google renews the token. */
+  async verify(): Promise<string> {
+    await this.refreshAccessToken();
+    return 'Google token renewed (upload permission is checked on the first upload)';
+  }
+
   private async refreshAccessToken(): Promise<void> {
     const { clientId, clientSecret, refreshToken } = this.deps.credentials;
     const renewed = await this.deps.client.refreshAccessToken(clientId, clientSecret, refreshToken);
