@@ -8,7 +8,8 @@ once or to chosen ones.
 | Facebook page | ready | text, photo (one or more), video, reel |
 | Instagram creator/business | ready | photo (one or a carousel, public URLs only), video/reel (local file) |
 | LinkedIn profile or company page | ready | text, photo (1–20), video (reels post as video) |
-| TikTok, YouTube | planned (`backlog.md`) | |
+| TikTok | ready | video, reel (local file) |
+| YouTube | planned (`backlog.md`) | |
 
 ## Use
 
@@ -24,7 +25,8 @@ Put the text before `--photo`, which takes every path that follows it.
 ## Channels
 
 Connected channels live in `~/.social-publisher/channels.json` (change the folder with
-`SOCIAL_PUBLISHER_HOME`). Keep this file private: it holds access tokens.
+`SOCIAL_PUBLISHER_HOME`). Keep this file private: it holds access tokens. The tool rewrites it
+when a platform renews a token (TikTok does on every post), keeping it readable by you only.
 
     {
       "channels": [
@@ -62,6 +64,18 @@ For a company page use `"author": "urn:li:organization:<id>"`. A profile token n
 (product "Share on LinkedIn"; add `openid profile` to look up your id with `GET /v2/userinfo`, whose
 `sub` is the `<id>`). A company page token needs `w_organization_social` (Community Management API).
 Tokens last 60 days.
+
+### TikTok
+
+    { "id": "tt", "platform": "tiktok", "name": "My TikTok",
+      "credentials": { "clientKey": "<app client key>", "clientSecret": "<app client secret>",
+                       "refreshToken": "<user refresh token>" },
+      "settings": { "privacyLevel": "SELF_ONLY" } }
+
+Needs a TikTok app with the Content Posting API (Direct Post) and the `video.publish` scope, and a
+refresh token from logging in to that app once. The refresh token is replaced on every post.
+Until TikTok audits the app, posts can only be private: keep `"privacyLevel": "SELF_ONLY"`. Without
+the setting, posts are public when the account allows it. Text and photo posts are skipped.
 
 ## Structure
 

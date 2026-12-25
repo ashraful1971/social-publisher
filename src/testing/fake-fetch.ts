@@ -11,6 +11,8 @@ export interface RecordedRequest {
 export interface FakeResponse {
   status?: number;
   json?: unknown;
+  /** Raw body text, for JSON that JSON.stringify cannot produce. */
+  raw?: string;
   headers?: Record<string, string>;
 }
 
@@ -24,7 +26,7 @@ export function fakeFetch(responses: FakeResponse[]) {
     requests.push(await record(url, init));
     const next = queue.shift();
     if (!next) throw new Error(`Unexpected request to ${url}`);
-    const body = next.json === undefined ? null : JSON.stringify(next.json);
+    const body = next.raw ?? (next.json === undefined ? null : JSON.stringify(next.json));
     return new Response(body, { status: next.status ?? 200, headers: next.headers ?? {} });
   };
 
