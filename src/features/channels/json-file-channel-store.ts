@@ -1,21 +1,45 @@
-import { readFile } from 'node:fs/promises';
-import type { Channel } from '../../core/index.js';
+import { readFile, rename, writeFile } from 'node:fs/promises';
+import type { Channel, Credentials } from '../../core/index.js';
 import type { ChannelStore } from './channel-store.js';
+import { withCredentials } from './channel-store.js';
 
 interface ChannelsFile {
   channels: Channel[];
 }
 
-/** Reads channels from a JSON file: `{ "channels": [{ "id", "platform", "name", "credentials" }] }`. */
+const OWNER_ONLY = 0o600;
+
+/**
+ * Keeps channels in a JSON file: `{ "channels": [{ "id", "platform", "name", "credentials", "settings" }] }`.
+ * Writes happen one at a time and replace the file atomically, readable by its owner only.
+ */
 export class JsonFileChannelStore implements ChannelStore {
+  private writes: Promise<unknown> = Promise.resolve();
+
   constructor(private readonly filePath: string) {}
 
   async list(): Promise<Channel[]> {
+    return (await this.read()).channels;
+  }
+
+  saveCredentials(channelId: string, credentials: Credentials): Promise<void> {
+    const write = this.writes.then(async () => {
+      const file = await this.read();
+      await this.write({ ...file, channels: withCredentials(file.channels, channelId, credentials) });
+    });
+    this.writes = write.catch(() => undefined);
+    return write;
+  }
+
+  private async read(): Promise<ChannelsFile> {
     const content = await this.readOrNull();
-    if (content === null) {
-      return [];
-    }
-    return parseChannelsFile(content, this.filePath).channels;
+    return content === null ? { channels: [] } : parseChannelsFile(content, this.filePath);
+  }
+
+  private async write(file: ChannelsFile): Promise<void> {
+    const tempPath = `${this.filePath}.${process.pid}.tmp`;
+    await writeFile(tempPath, `${JSON.stringify(file, null, 2)}\n`, { mode: OWNER_ONLY });
+    await rename(tempPath, this.filePath);
   }
 
   private async readOrNull(): Promise<string | null> {
@@ -40,5 +64,8 @@ function parseChannelsFile(content: string, filePath: string): ChannelsFile {
       throw new Error(`${filePath}: channel ${index + 1} needs an id, platform and name.`);
     }
   });
-  return { channels: data.channels.map((channel) => ({ ...channel, credentials: channel.credentials ?? {} })) };
+  return {
+    ...data,
+    channels: data.channels.map((channel) => ({ ...channel, credentials: channel.credentials ?? {} })),
+  };
 }

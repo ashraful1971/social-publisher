@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { recordingContext } from '../../testing/publisher-context.js';
 import type { Channel, Post } from '../../core/index.js';
 import { PlatformRegistry } from '../../core/index.js';
 import { InMemoryChannelStore } from '../../features/channels/index.js';
@@ -18,7 +19,7 @@ const permalink = (url: string) => ({ json: { permalink: url } });
 
 function publish(post: Post, responses: Parameters<typeof fakeFetch>[0]) {
   const fake = fakeFetch(responses);
-  const publisher = createInstagramPlatform({ fetch: fake.fetch, openFile, poll }).createPublisher(channel);
+  const publisher = createInstagramPlatform({ fetch: fake.fetch, openFile, poll }).createPublisher(channel, recordingContext());
   return { result: publisher.publish(post), requests: fake.requests };
 }
 
@@ -28,7 +29,7 @@ describe('Instagram platform', () => {
   });
 
   it('fails when credentials are missing', () => {
-    expect(() => createInstagramPlatform().createPublisher({ ...channel, credentials: { accessToken: 'x' } })).toThrow(
+    expect(() => createInstagramPlatform().createPublisher({ ...channel, credentials: { accessToken: 'x' } }, recordingContext())).toThrow(
       'Instagram channel "ig" is missing credentials: igUserId.',
     );
   });

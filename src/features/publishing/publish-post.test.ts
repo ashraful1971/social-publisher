@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PlatformRegistry } from '../../core/index.js';
-import type { Post } from '../../core/index.js';
+import type { Channel, Post, PublisherContext } from '../../core/index.js';
 import { channel, FakePlatform } from '../../testing/fake-platform.js';
 import { InMemoryChannelStore } from '../channels/index.js';
 import { publishPost, UnknownChannelError } from './publish-post.js';
@@ -64,5 +64,23 @@ describe('publishPost', () => {
     const outcomes = await publishPost(textPost, ['li'], setup([new FakePlatform('facebook')]));
 
     expect(outcomes[0]).toMatchObject({ status: 'failed', reason: 'Platform "linkedin" is not installed.' });
+  });
+
+  it('lets a platform save renewed credentials for its channel', async () => {
+    const store = new InMemoryChannelStore([channel('tt', 'tiktok')]);
+    const tiktok = {
+      id: 'tiktok',
+      capabilities: { kinds: ['text'] as const },
+      createPublisher: (_channel: Channel, context: PublisherContext) => ({
+        publish: async () => {
+          await context.saveCredentials({ refreshToken: 'rotated' });
+          return { remoteId: '1' };
+        },
+      }),
+    };
+
+    await publishPost(textPost, [], { channels: store, platforms: new PlatformRegistry([tiktok]) });
+
+    expect((await store.list())[0]?.credentials).toEqual({ refreshToken: 'rotated' });
   });
 });

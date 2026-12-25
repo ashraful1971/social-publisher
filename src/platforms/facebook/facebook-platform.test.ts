@@ -2,6 +2,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { recordingContext } from '../../testing/publisher-context.js';
 import { PlatformRegistry } from '../../core/index.js';
 import { InMemoryChannelStore } from '../../features/channels/index.js';
 import { publishPost } from '../../features/publishing/index.js';
@@ -15,7 +16,7 @@ const openFile = (path: string) => Promise.resolve(new Blob([`bytes of ${path}`]
 
 function publish(post: Post, responses: Parameters<typeof fakeFetch>[0], target = channel) {
   const fake = fakeFetch(responses);
-  const publisher = createFacebookPlatform({ fetch: fake.fetch, openFile }).createPublisher(target);
+  const publisher = createFacebookPlatform({ fetch: fake.fetch, openFile }).createPublisher(target, recordingContext());
   return { result: publisher.publish(post), requests: fake.requests };
 }
 
@@ -26,7 +27,7 @@ describe('Facebook platform', () => {
 
   it('fails when credentials are missing', () => {
     const platform = createFacebookPlatform();
-    expect(() => platform.createPublisher({ ...channel, credentials: { pageId: '42' } })).toThrow(
+    expect(() => platform.createPublisher({ ...channel, credentials: { pageId: '42' } }, recordingContext())).toThrow(
       'Facebook channel "fb" is missing credentials: accessToken.',
     );
   });
@@ -155,7 +156,7 @@ describe('Facebook platform with the publishing feature', () => {
     await writeFile(path, 'jpeg bytes');
     const fake = fakeFetch([{ json: { id: '1', post_id: '42_1' } }]);
 
-    await createFacebookPlatform({ fetch: fake.fetch }).createPublisher(channel).publish({ kind: 'photo', mediaPaths: [path] });
+    await createFacebookPlatform({ fetch: fake.fetch }).createPublisher(channel, recordingContext()).publish({ kind: 'photo', mediaPaths: [path] });
 
     expect(fake.requests[0]?.files.source).toBe('photo.jpg:jpeg bytes');
   });

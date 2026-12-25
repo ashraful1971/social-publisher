@@ -1,4 +1,4 @@
-import type { Channel } from './channel.js';
+import type { Channel, Credentials } from './channel.js';
 import type { Post, PostKind } from './post.js';
 
 export interface PlatformCapabilities {
@@ -15,11 +15,17 @@ export interface Publisher {
   publish(post: Post): Promise<PublishReceipt>;
 }
 
+/** What a publisher may ask of the app while publishing. */
+export interface PublisherContext {
+  /** Saves renewed credentials, such as a rotated refresh token; only the given keys change. */
+  saveCredentials(credentials: Credentials): Promise<void>;
+}
+
 /** A social network. Each one lives in its own folder under src/platforms. */
 export interface Platform {
   readonly id: string;
   readonly capabilities: PlatformCapabilities;
-  createPublisher(channel: Channel): Publisher;
+  createPublisher(channel: Channel, context: PublisherContext): Publisher;
 }
 
 export function supports(platform: Platform, kind: PostKind): boolean {

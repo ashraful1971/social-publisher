@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { recordingContext } from '../../testing/publisher-context.js';
 import type { Channel, Post } from '../../core/index.js';
 import { PlatformRegistry } from '../../core/index.js';
 import { InMemoryChannelStore } from '../../features/channels/index.js';
@@ -19,7 +20,7 @@ const imageInit = (n: number): FakeResponse => ({ json: { value: { uploadUrl: `h
 
 function publish(post: Post, responses: FakeResponse[], target = channel) {
   const fake = fakeFetch(responses);
-  const publisher = createLinkedInPlatform({ fetch: fake.fetch, openFile, poll }).createPublisher(target);
+  const publisher = createLinkedInPlatform({ fetch: fake.fetch, openFile, poll }).createPublisher(target, recordingContext());
   return { result: publisher.publish(post), requests: fake.requests };
 }
 
@@ -40,7 +41,7 @@ describe('LinkedIn platform', () => {
     [{ accessToken: 'x' }, 'missing credentials: author.'],
     [{ author: 'abc', accessToken: 'x' }, 'author must be urn:li:person:<id> or urn:li:organization:<id>.'],
   ])('rejects bad credentials %o', (credentials, message) => {
-    expect(() => createLinkedInPlatform().createPublisher({ ...channel, credentials })).toThrow(message);
+    expect(() => createLinkedInPlatform().createPublisher({ ...channel, credentials }, recordingContext())).toThrow(message);
   });
 
   it('publishes a text post with versioned headers and escaped text', async () => {
