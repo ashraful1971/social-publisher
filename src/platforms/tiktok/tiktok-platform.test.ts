@@ -200,3 +200,45 @@ describe('TikTok verify', () => {
     expect(context.saved).toEqual([{ refreshToken: 'refresh-new' }]);
   });
 });
+
+describe('TikTok login', () => {
+  it('builds the authorization link with the publishing scope', () => {
+    const url = new URL(createTikTokPlatform().connector?.authorizationUrl({ clientId: 'ck', redirectUri: 'https://me.test/cb', state: 's1' }) ?? '');
+
+    expect(url.origin + url.pathname).toBe('https://www.tiktok.com/v2/auth/authorize/');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      client_key: 'ck',
+      scope: 'user.info.basic,video.publish',
+      response_type: 'code',
+      redirect_uri: 'https://me.test/cb',
+      state: 's1',
+    });
+  });
+
+  it('exchanges the code for the channel credentials', async () => {
+    let sent: Record<string, string> = {};
+    const fetchFn: typeof fetch = (_input, init) => {
+      sent = Object.fromEntries(init?.body as URLSearchParams);
+      return Promise.resolve(new Response(JSON.stringify({ access_token: 'a', refresh_token: 'first-refresh' })));
+    };
+
+    const credentials = await createTikTokPlatform({ fetch: fetchFn }).connector?.exchangeCode({
+      clientId: 'ck',
+      clientSecret: 'secret-xyz',
+      redirectUri: 'https://me.test/cb',
+      code: 'code-1',
+    });
+
+    expect(sent).toEqual({ client_key: 'ck', client_secret: 'secret-xyz', code: 'code-1', grant_type: 'authorization_code', redirect_uri: 'https://me.test/cb' });
+    expect(credentials).toEqual({ clientKey: 'ck', clientSecret: 'secret-xyz', refreshToken: 'first-refresh' });
+  });
+
+  it('reports a refused login', async () => {
+    const fetchFn: typeof fetch = () =>
+      Promise.resolve(new Response(JSON.stringify({ error: 'invalid_request', error_description: 'Redirect_uri is not matched' }), { status: 400 }));
+
+    await expect(
+      createTikTokPlatform({ fetch: fetchFn }).connector?.exchangeCode({ clientId: 'ck', clientSecret: 'secret-xyz', redirectUri: 'https://x', code: 'c' }),
+    ).rejects.toThrow('TikTok: login failed: Redirect_uri is not matched');
+  });
+});

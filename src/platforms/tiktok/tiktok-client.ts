@@ -32,20 +32,31 @@ export class TikTokClient {
   ) {}
 
   /** Exchanges a refresh token for a new access token and the refresh token that replaces it. */
-  async refreshTokens(clientKey: string, clientSecret: string, refreshToken: string): Promise<RefreshedTokens> {
+  refreshTokens(clientKey: string, clientSecret: string, refreshToken: string): Promise<RefreshedTokens> {
+    return this.requestTokens({ client_key: clientKey, client_secret: clientSecret, grant_type: 'refresh_token', refresh_token: refreshToken });
+  }
+
+  /** Exchanges an authorization code from the login for the first tokens. */
+  exchangeCode(clientKey: string, clientSecret: string, code: string, redirectUri: string): Promise<RefreshedTokens> {
+    return this.requestTokens({
+      client_key: clientKey,
+      client_secret: clientSecret,
+      code,
+      grant_type: 'authorization_code',
+      redirect_uri: redirectUri,
+    });
+  }
+
+  private async requestTokens(params: Record<string, string>): Promise<RefreshedTokens> {
     const response = await this.fetchFn(`${TIKTOK_API}/oauth/token/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_key: clientKey,
-        client_secret: clientSecret,
-        grant_type: 'refresh_token',
-        refresh_token: refreshToken,
-      }),
+      body: new URLSearchParams(params),
     });
     const body = (await response.json().catch(() => ({}))) as TokenResponse;
     if (!response.ok || !body.access_token || !body.refresh_token) {
-      throw this.error(`token refresh failed: ${body.error_description ?? body.error ?? `HTTP ${response.status}`}`);
+      const action = params.grant_type === 'refresh_token' ? 'token refresh' : 'login';
+      throw this.error(`${action} failed: ${body.error_description ?? body.error ?? `HTTP ${response.status}`}`);
     }
     this.accessToken = body.access_token;
     return { accessToken: body.access_token, refreshToken: body.refresh_token };

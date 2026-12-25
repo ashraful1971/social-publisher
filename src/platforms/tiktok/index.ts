@@ -6,6 +6,7 @@ import type { ChunkRules } from './chunk-plan.js';
 import { TIKTOK_CHUNK_RULES } from './chunk-plan.js';
 import { readTikTokCredentials } from './credentials.js';
 import { TikTokClient } from './tiktok-client.js';
+import { createTikTokConnector } from './tiktok-connector.js';
 import type { OpenFile } from './tiktok-publisher.js';
 import { TikTokPublisher } from './tiktok-publisher.js';
 
@@ -23,13 +24,15 @@ export interface TikTokPlatformOptions {
  */
 export function createTikTokPlatform(options: TikTokPlatformOptions = {}): Platform {
   const poll = { ...DEFAULT_POLL_OPTIONS, ...options.poll };
+  const fetchFn = options.fetch ?? globalThis.fetch;
   return {
     id: 'tiktok',
+    connector: createTikTokConnector(fetchFn),
     capabilities: { kinds: ['video', 'reel'] },
     createPublisher(channel: Channel, context: PublisherContext) {
       const credentials = readTikTokCredentials(channel);
       return new TikTokPublisher({
-        client: new TikTokClient(options.fetch ?? globalThis.fetch, [credentials.clientSecret, credentials.refreshToken]),
+        client: new TikTokClient(fetchFn, [credentials.clientSecret, credentials.refreshToken]),
         credentials,
         context,
         privacyLevel: channel.settings?.privacyLevel,

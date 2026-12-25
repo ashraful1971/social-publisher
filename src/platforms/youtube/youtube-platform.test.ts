@@ -168,3 +168,42 @@ describe('YouTube verify', () => {
     await expect(publisher.verify?.()).rejects.toThrow('YouTube: token refresh failed: Bad Request');
   });
 });
+
+describe('YouTube login', () => {
+  it('builds an offline consent link for the upload scope, with a loopback redirect by default', () => {
+    const connector = createYouTubePlatform().connector;
+    const url = new URL(connector?.authorizationUrl({ clientId: 'cid', redirectUri: connector.defaultRedirectUri ?? '', state: 's1' }) ?? '');
+
+    expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      client_id: 'cid',
+      redirect_uri: 'http://127.0.0.1:8085',
+      response_type: 'code',
+      scope: 'https://www.googleapis.com/auth/youtube.upload',
+      access_type: 'offline',
+      prompt: 'consent',
+      state: 's1',
+    });
+  });
+
+  it('exchanges the code for the channel credentials', async () => {
+    const fake = fakeFetch([token({ refresh_token: 'first-refresh' })]);
+
+    const credentials = await createYouTubePlatform({ fetch: fake.fetch }).connector?.exchangeCode({
+      clientId: 'cid',
+      clientSecret: 'gsecret',
+      redirectUri: 'http://127.0.0.1:8085',
+      code: 'code-1',
+    });
+
+    expect(credentials).toEqual({ clientId: 'cid', clientSecret: 'gsecret', refreshToken: 'first-refresh' });
+  });
+
+  it('fails when Google returns no refresh token', async () => {
+    const fake = fakeFetch([token()]);
+
+    await expect(
+      createYouTubePlatform({ fetch: fake.fetch }).connector?.exchangeCode({ clientId: 'cid', clientSecret: 'gsecret', redirectUri: 'http://x', code: 'c' }),
+    ).rejects.toThrow('Google returned no refresh token');
+  });
+});

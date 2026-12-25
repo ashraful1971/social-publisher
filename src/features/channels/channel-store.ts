@@ -4,6 +4,8 @@ export interface ChannelStore {
   list(): Promise<Channel[]>;
   /** Replaces the given credential keys of one channel, keeping the rest. */
   saveCredentials(channelId: string, credentials: Credentials): Promise<void>;
+  /** Adds a channel, or replaces the one with the same id. */
+  saveChannel(channel: Channel): Promise<void>;
 }
 
 export class UnknownChannelIdError extends Error {
@@ -29,6 +31,18 @@ export class InMemoryChannelStore implements ChannelStore {
     this.channels = withCredentials(this.channels, channelId, credentials);
     return Promise.resolve();
   }
+
+  saveChannel(channel: Channel): Promise<void> {
+    this.channels = withChannel(this.channels, channel);
+    return Promise.resolve();
+  }
+}
+
+/** The channels with the given one added, or replacing the one with the same id. */
+export function withChannel(channels: readonly Channel[], channel: Channel): Channel[] {
+  return channels.some(({ id }) => id === channel.id)
+    ? channels.map((existing) => (existing.id === channel.id ? channel : existing))
+    : [...channels, channel];
 }
 
 /** The channels with one channel's credentials merged with the given ones. */

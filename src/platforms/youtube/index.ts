@@ -2,6 +2,7 @@ import { openAsBlob } from 'node:fs';
 import type { Channel, Platform, PublisherContext } from '../../core/index.js';
 import { readYouTubeCredentials } from './credentials.js';
 import { YouTubeClient } from './youtube-client.js';
+import { createYouTubeConnector } from './youtube-connector.js';
 import type { OpenFile } from './youtube-publisher.js';
 import { YouTubePublisher } from './youtube-publisher.js';
 
@@ -16,13 +17,15 @@ export interface YouTubePlatformOptions {
  * Settings (optional): `privacyStatus` (public, unlisted, private), `categoryId`, `madeForKids` ("true"/"false").
  */
 export function createYouTubePlatform(options: YouTubePlatformOptions = {}): Platform {
+  const fetchFn = options.fetch ?? globalThis.fetch;
   return {
     id: 'youtube',
+    connector: createYouTubeConnector(fetchFn),
     capabilities: { kinds: ['video', 'reel'] },
     createPublisher(channel: Channel, context: PublisherContext) {
       const credentials = readYouTubeCredentials(channel);
       return new YouTubePublisher({
-        client: new YouTubeClient(options.fetch ?? globalThis.fetch, [credentials.clientSecret, credentials.refreshToken]),
+        client: new YouTubeClient(fetchFn, [credentials.clientSecret, credentials.refreshToken]),
         credentials,
         channel,
         context,

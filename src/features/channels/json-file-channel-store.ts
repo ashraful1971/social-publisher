@@ -1,7 +1,8 @@
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import type { Channel, Credentials } from '../../core/index.js';
 import type { ChannelStore } from './channel-store.js';
-import { withCredentials } from './channel-store.js';
+import { withChannel, withCredentials } from './channel-store.js';
 
 interface ChannelsFile {
   channels: Channel[];
@@ -23,9 +24,18 @@ export class JsonFileChannelStore implements ChannelStore {
   }
 
   saveCredentials(channelId: string, credentials: Credentials): Promise<void> {
+    return this.update((channels) => withCredentials(channels, channelId, credentials));
+  }
+
+  saveChannel(channel: Channel): Promise<void> {
+    return this.update((channels) => withChannel(channels, channel));
+  }
+
+  /** Read-modify-write, one at a time, so parallel saves never overwrite each other. */
+  private update(change: (channels: Channel[]) => Channel[]): Promise<void> {
     const write = this.writes.then(async () => {
       const file = await this.read();
-      await this.write({ ...file, channels: withCredentials(file.channels, channelId, credentials) });
+      await this.write({ ...file, channels: change(file.channels) });
     });
     this.writes = write.catch(() => undefined);
     return write;
@@ -38,6 +48,7 @@ export class JsonFileChannelStore implements ChannelStore {
 
   private async write(file: ChannelsFile): Promise<void> {
     const tempPath = `${this.filePath}.${process.pid}.tmp`;
+    await mkdir(dirname(this.filePath), { recursive: true, mode: 0o700 });
     await writeFile(tempPath, `${JSON.stringify(file, null, 2)}\n`, { mode: OWNER_ONLY });
     await rename(tempPath, this.filePath);
   }

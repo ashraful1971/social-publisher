@@ -1,7 +1,17 @@
+import { createInterface } from 'node:readline/promises';
 import type { Command } from 'commander';
 import type { ChannelStore } from './channel-store.js';
 import type { CheckChannelsDeps, CheckOutcome } from './check-channels.js';
 import { checkChannels } from './check-channels.js';
+import { connectChannel } from './connect-channel.js';
+
+interface ConnectOptions {
+  id: string;
+  name: string;
+  clientId: string;
+  clientSecret?: string;
+  redirectUri?: string;
+}
 
 export function registerChannelsCommand(program: Command, deps: CheckChannelsDeps): void {
   const command = program.command('channels').description('Manage connected channels');
@@ -20,6 +30,37 @@ export function registerChannelsCommand(program: Command, deps: CheckChannelsDep
       printOutcomes(outcomes);
       if (outcomes.some((outcome) => outcome.status === 'failed')) {
         process.exitCode = 1;
+      }
+    });
+
+  command
+    .command('connect')
+    .description('Connect an account by logging in (tiktok, youtube)')
+    .argument('<platform>', 'platform id')
+    .requiredOption('--id <id>', 'channel id to save it as, e.g. yt')
+    .requiredOption('--name <name>', 'a name for the channel')
+    .requiredOption('--client-id <id>', 'your app client id / client key')
+    .option('--client-secret <secret>', 'your app client secret (asked for when left out)')
+    .option('--redirect-uri <uri>', 'redirect URI registered in your app')
+    .action(async (platform: string, options: ConnectOptions) => {
+      const prompt = createInterface({ input: process.stdin, output: process.stdout });
+      try {
+        const ask = (message: string) => prompt.question(message);
+        const clientSecret = options.clientSecret ?? (await ask('Client secret: '));
+        const channel = await connectChannel(
+          {
+            platform,
+            id: options.id,
+            name: options.name,
+            clientId: options.clientId,
+            clientSecret,
+            ...(options.redirectUri && { redirectUri: options.redirectUri }),
+          },
+          { ...deps, ask },
+        );
+        console.log(`Connected ${channel.platform} channel "${channel.id}". Run: social channels check ${channel.id}`);
+      } finally {
+        prompt.close();
       }
     });
 }

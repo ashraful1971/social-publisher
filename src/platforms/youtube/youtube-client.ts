@@ -26,20 +26,31 @@ export class YouTubeClient {
   ) {}
 
   /** Gets a fresh access token. Returns the refresh token too, when Google sends a new one. */
-  async refreshAccessToken(clientId: string, clientSecret: string, refreshToken: string): Promise<{ refreshToken?: string }> {
+  refreshAccessToken(clientId: string, clientSecret: string, refreshToken: string): Promise<{ refreshToken?: string }> {
+    return this.requestTokens({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: 'refresh_token' });
+  }
+
+  /** Exchanges an authorization code from the login for tokens, including the refresh token. */
+  exchangeCode(clientId: string, clientSecret: string, code: string, redirectUri: string): Promise<{ refreshToken?: string }> {
+    return this.requestTokens({
+      client_id: clientId,
+      client_secret: clientSecret,
+      code,
+      redirect_uri: redirectUri,
+      grant_type: 'authorization_code',
+    });
+  }
+
+  private async requestTokens(params: Record<string, string>): Promise<{ refreshToken?: string }> {
     const response = await this.fetchFn(GOOGLE_TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_id: clientId,
-        client_secret: clientSecret,
-        refresh_token: refreshToken,
-        grant_type: 'refresh_token',
-      }),
+      body: new URLSearchParams(params),
     });
     const body = (await readJson(response)) as TokenResponse;
     if (!response.ok || !body.access_token) {
-      throw this.error(`token refresh failed: ${describeError(body, response.status)}`);
+      const action = params.grant_type === 'refresh_token' ? 'token refresh' : 'login';
+      throw this.error(`${action} failed: ${describeError(body, response.status)}`);
     }
     this.accessToken = body.access_token;
     return body.refresh_token ? { refreshToken: body.refresh_token } : {};

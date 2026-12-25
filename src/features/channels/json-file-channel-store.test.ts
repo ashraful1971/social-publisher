@@ -90,3 +90,15 @@ describe('JsonFileChannelStore.saveCredentials', () => {
     expect((await new JsonFileChannelStore(path).list())[0]?.settings).toEqual({ privacyLevel: 'SELF_ONLY' });
   });
 });
+
+describe('JsonFileChannelStore.saveChannel', () => {
+  it('creates the folder and file for the first channel, owner-only', async () => {
+    const path = join(await mkdtemp(join(tmpdir(), 'channels-')), 'new-home', 'channels.json');
+    const channel = { id: 'yt', platform: 'youtube', name: 'Mine', credentials: { refreshToken: 'r' } };
+
+    await new JsonFileChannelStore(path).saveChannel(channel);
+
+    expect(await new JsonFileChannelStore(path).list()).toEqual([channel]);
+    expect((await stat(path)).mode & 0o777).toBe(0o600);
+  });
+});
