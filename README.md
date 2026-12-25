@@ -9,7 +9,7 @@ once or to chosen ones.
 | Instagram creator/business | ready | photo (one or a carousel, public URLs only), video/reel (local file) |
 | LinkedIn profile or company page | ready | text, photo (1–20), video (reels post as video) |
 | TikTok | ready | video, reel (local file) |
-| YouTube | planned (`backlog.md`) | |
+| YouTube | ready | video, reel as Short (local file) |
 
 ## Use
 
@@ -76,6 +76,20 @@ Needs a TikTok app with the Content Posting API (Direct Post) and the `video.pub
 refresh token from logging in to that app once. The refresh token is replaced on every post.
 Until TikTok audits the app, posts can only be private: keep `"privacyLevel": "SELF_ONLY"`. Without
 the setting, posts are public when the account allows it. Text and photo posts are skipped.
+
+### YouTube
+
+    { "id": "yt", "platform": "youtube", "name": "My channel",
+      "credentials": { "clientId": "<oauth client id>", "clientSecret": "<oauth client secret>",
+                       "refreshToken": "<refresh token>" },
+      "settings": { "privacyStatus": "public", "categoryId": "22", "madeForKids": "false" } }
+
+Create an OAuth client in Google Cloud with the YouTube Data API enabled and get a refresh token with
+the `https://www.googleapis.com/auth/youtube.upload` scope (e.g. with Google's OAuth Playground and
+your own client). Settings are optional; `privacyStatus` is `public`, `unlisted` or `private`.
+The title is the first line of the text (up to 100 characters), the description the whole text.
+A reel is uploaded as a normal video; YouTube makes vertical videos under 3 minutes Shorts.
+Default quota: 100 uploads a day per Google Cloud project.
 
 ## Structure
 
