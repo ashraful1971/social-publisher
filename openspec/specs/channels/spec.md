@@ -6,7 +6,7 @@ Keep the list of connected channels (one account on one platform) and their cred
 ## Requirements
 
 ### Requirement: Channels file
-The system SHALL read connected channels from `channels.json` in `$SOCIAL_PUBLISHER_HOME` (default `~/.social-publisher`).
+The system SHALL read connected channels from `channels.json` in `$SOCIAL_PUBLISHER_HOME` (default: the `data/` folder of the project).
 
 #### Scenario: No file yet
 - **WHEN** the channels file does not exist

@@ -28,7 +28,8 @@ npm link
 
 ## Set up channels
 
-Channels live in `~/.social-publisher/channels.json` (change the folder with `SOCIAL_PUBLISHER_HOME`).
+Channels live in `data/channels.json` inside this project folder, which git ignores (change the folder with
+`SOCIAL_PUBLISHER_HOME`). `git clean -x` deletes it.
 Follow **docs/getting-credentials.md** for each platform. In short:
 
 ```bash

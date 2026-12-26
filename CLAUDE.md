@@ -18,7 +18,7 @@ LinkedIn, TikTok, YouTube), to all of them at once or to chosen ones. Runs local
 - `src/index.ts`: library exports for reuse in other projects.
 
 ## Always
-- Never print, log or commit credentials or tokens. `channels.json` lives outside the repo.
+- Never print, log or commit credentials or tokens. `channels.json` lives in `data/`, which is gitignored; never commit it.
 - Platform tests mock HTTP; never call a real API in tests.
 - Never post to a real account unless I ask in that task.
 

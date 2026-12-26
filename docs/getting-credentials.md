@@ -1,6 +1,6 @@
 # Getting credentials
 
-Each channel in `~/.social-publisher/channels.json` needs credentials from the platform. TikTok and
+Each channel in `data/channels.json` needs credentials from the platform. TikTok and
 YouTube are connected with `social channels connect`; for the others you paste a token into the file.
 After adding a channel, run `social channels check <id>`: it confirms the credentials work without posting.
 
